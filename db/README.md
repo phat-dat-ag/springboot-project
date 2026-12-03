@@ -1,39 +1,16 @@
 # Database migrations
 
-| Application | Database | Migration directory | Compose runner | Path override |
+The integration root owns the versioned SQL for both application databases.
+
+| Application | Database | Migration source | Compose runner | Path override |
 | --- | --- | --- | --- | --- |
-| hospital-user-api | MySQL | `db/migration/user` | `flyway-mysql` | `USER_API_MIGRATION_PATH` |
-| hospital-api | PostgreSQL `clinical_db` | `db/migration/hospital` | `flyway-postgres` and Spring Flyway | `HOSPITAL_API_MIGRATION_PATH` |
+| `hospital-user-api` | MySQL | [`db/migration/user`](migration/user), V1–V2 | `flyway-mysql` | `USER_API_MIGRATION_PATH` |
+| `hospital-api` | PostgreSQL `clinical_db` | [`db/migration/hospital`](migration/hospital), V1–V11 | `flyway-postgres` | `HOSPITAL_API_MIGRATION_PATH` |
 
-Compose mounts each directory read-only at `/flyway/sql` in its Flyway runner.
-Each API starts after its runner finishes successfully. Hospital also loads the
-same migrations from its packaged classpath for standalone operation.
+Compose mounts the migration directories read-only and starts each application after its runner succeeds. Hospital also packages the same root SQL as `classpath:db/migration` for Spring Flyway. Hibernate validates Hospital's mapped entities. User uses the MySQL runner for schema setup. JWKS has no database.
 
-Add versioned SQL files using `V<version>__<description>.sql`. Each database has
-its own version history. Keep applied migration filenames and contents unchanged;
-add a new migration for later schema changes.
+The PostgreSQL `clinical-database-init` job creates the selected database if missing, including on an existing volume. The configured role needs `CREATEDB` when creation is necessary. Existing databases are preserved. Changing env settings does not update users or passwords already initialized in a persistent volume.
 
-The Hospital directory contains V1–V11 for 29 tables, including the P02 replay key table. It is the
-single SQL source; Maven packages these files as `classpath:db/migration`.
-See [the full database reference](../springboot-hospital-api/docs/DATABASE.md).
+Hospital migrations define 29 application tables plus Flyway history. V10 adds `encounter_registration_keys`. V11 adds `medical_encounters.clinical_conclusion`. See the [Hospital data model](../springboot-hospital-api/docs/DATABASE.md). These migrations supply schema only.
 
-Both `.env` (local, ignored) and `.env.example` select `POSTGRES_DB=clinical_db`
-and `HOSPITAL_API_MIGRATION_PATH=./db/migration/hospital`. Credentials remain
-external. `clinical-database-init` creates the selected database only if missing,
-including on an existing PostgreSQL volume, before `flyway-postgres` runs.
-It uses the configured PostgreSQL role; that role needs CREATEDB. Existing
-databases are preserved. Existing volumes must have matching user/passwords;
-changing environment credentials does not change an existing database role.
-
-Run from the repository root:
-
-```powershell
-docker compose config --quiet
-docker compose up -d --build hospital-api
-```
-
-This brings up the API's existing dependencies; it does not reset volumes.
-The Flyway runner applies the migrations before API startup. Inspect with
-`docker compose logs clinical-database-init flyway-postgres`. Do not point at
-an unrelated or nonempty legacy schema. Flyway baseline and clean are disabled;
-previously applied migrations must never be edited. No User or JWKS SQL is added.
+Use the [root setup guide](../README.md#getting-started) to start the stack. Keep applied filenames and SQL intact. Add a new `V<version>__<description>.sql` migration for subsequent schema changes. Hospital's Flyway baseline-on-migrate and clean are disabled.
