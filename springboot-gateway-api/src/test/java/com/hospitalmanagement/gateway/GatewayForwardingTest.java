@@ -101,6 +101,23 @@ class GatewayForwardingTest {
     }
 
     @Test
+    void forwardsWorkspaceDiscoveryAndRejectsPost() throws Exception {
+        String target = OUTPATIENT + "/workspace-grants";
+        int calls = HOSPITAL_CALLS.get();
+
+        var response = send(request(target).header("Authorization", "Bearer synthetic")
+                .GET().build());
+
+        assertThat(response.statusCode()).isEqualTo(503);
+        assertThat(CAPTURED.get().target()).isEqualTo(target);
+        assertThat(CAPTURED.get().headers().getFirst("Authorization"))
+                .isEqualTo("Bearer synthetic");
+        assertThat(send(request(target).POST(HttpRequest.BodyPublishers.noBody()).build())
+                .statusCode()).isEqualTo(404);
+        assertThat(HOSPITAL_CALLS.get() - calls).isEqualTo(1);
+    }
+
+    @Test
     void selectsUserAndPreservesEmptyResponse() throws Exception {
         int userCalls = USER_CALLS.get();
         var response = send(request("/auth/logout").POST(HttpRequest.BodyPublishers.noBody()).build());
