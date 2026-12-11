@@ -494,6 +494,41 @@ services:
       retries: 12
       start_period: 30s
 
+  hospital-gateway-api:
+    image: hospital-management/hospital-gateway-api:dev
+    <<: *container-security
+    logging: *observability-logging
+    mem_limit: 512m
+    cpus: 2
+    pids_limit: 256
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=128m,mode=1777
+    build:
+      context: ./springboot-gateway-api
+    restart: unless-stopped
+    depends_on:
+      hospital-user-api:
+        condition: service_healthy
+      hospital-api:
+        condition: service_healthy
+      hospital-jwks-api:
+        condition: service_healthy
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: 8080
+      GATEWAY_USER_BASE_URL: ${GATEWAY_USER_BASE_URL:-http://hospital-user-api:8080}
+      GATEWAY_HOSPITAL_BASE_URL: ${GATEWAY_HOSPITAL_BASE_URL:-http://hospital-api:8080}
+      GATEWAY_CONNECT_TIMEOUT: ${GATEWAY_CONNECT_TIMEOUT:-3s}
+      GATEWAY_RESPONSE_TIMEOUT: ${GATEWAY_RESPONSE_TIMEOUT:-15s}
+    ports:
+      - "127.0.0.1:${GATEWAY_API_HOST_PORT:-8088}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
   loki:
     <<: *container-security
     logging: *observability-logging

@@ -8,10 +8,11 @@
     <version>0.0.1-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>Hospital Management System</name>
-    <description>Hospital and User API development reactor</description>
+    <description>Hospital, User and Gateway API development reactor</description>
     <modules>
         <module>springboot-user-api</module>
         <module>springboot-hospital-api</module>
+        <module>springboot-gateway-api</module>
     </modules>
     <!-- Shared JWKS is built by Compose. Excluded here to keep its tree read-only. -->
 </project>

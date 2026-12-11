@@ -1,9 +1,10 @@
 # Hospital Management System
 
-This repository assembles three Spring Boot backends, their databases, and the local observability stack. Hospital owns the outpatient workflow. The planned Next.js frontend and multi-clinic workflow are described in the [Hospital guide](springboot-hospital-api/docs/OUTPATIENT-WORKFLOW.md#planned-nextjs-and-multi-clinic-workflow).
+This repository assembles the Spring Boot services, their databases, and the local observability stack. Hospital owns the outpatient workflow. Gateway is the HTTP entry point for the planned Next.js frontend. See the [Gateway handoff](springboot-gateway-api/README.md) and the [Hospital workflow guide](springboot-hospital-api/docs/OUTPATIENT-WORKFLOW.md#planned-nextjs-and-multi-clinic-workflow).
 
 | Compose service | Responsibility | Service guide |
 | --- | --- | --- |
+| `hospital-gateway-api` | Public HTTP route policy and forwarding to User and Hospital | [Gateway API](springboot-gateway-api/README.md) |
 | `hospital-api` | Patient charts, doctor profiles, encounters, and clinical documentation in PostgreSQL | [Hospital API](springboot-hospital-api/README.md) |
 | `hospital-user-api` | Accounts, authentication, activation, refresh sessions, and internal account lookup in MySQL | [User API](springboot-user-api/README.md) |
 | `hospital-jwks-api` | Shared publication of RSA public verification keys by owner | [JWKS API](springboot-jwks-api/README.md) |
@@ -18,11 +19,11 @@ User signs user access tokens. Hospital verifies them with JWKS and uses its own
 
    ```powershell
    docker compose config --quiet
-   docker compose up -d --build hospital-jwks-api hospital-user-api hospital-api
+   docker compose up -d --build --wait hospital-gateway-api
    docker compose ps
    ```
 
-   The root template selects the `hospital_dev` project. Use `docker compose up -d --build` when you also need the observability stack. Check `/actuator/health/readiness` on each configured API host port. A ready process still needs reachable dependencies and matching key configuration to complete authenticated requests.
+   Gateway starts User, Hospital, JWKS and the database dependencies. It listens at `http://127.0.0.1:8088` by default. Use `docker compose up -d --build` to include observability. Compose checks Gateway readiness on its private management listener. The backend API host ports remain available for local diagnostics.
 
 ### Environment configuration
 
@@ -38,5 +39,5 @@ The root [database guide](db/README.md) owns Flyway setup and migration paths. U
 
 - [Debugging with the Compose override](DEBUGGING.md) and [observability](observability/README.md).
 - [Hospital outpatient walkthrough](springboot-hospital-api/docs/OUTPATIENT-WORKFLOW.md), [database reference](springboot-hospital-api/docs/DATABASE.md), and [development and tests](springboot-hospital-api/docs/DEVELOPMENT.md).
-- The root Maven reactor covers User and Hospital. From the root, `mvn validate` and `mvn test` use that reactor. The service guides document separate wrapper commands and database test gates. JWKS builds and tests separately. User and Hospital containers use Java 21 images, JWKS uses Java 17, and the Maven source targets are Java 17.
+- The root Maven reactor covers User, Hospital and Gateway. From the root, `mvn validate` and `mvn test` use that reactor. The service guides document separate wrapper commands and database test gates. JWKS builds and tests separately. User, Hospital and Gateway containers use Java 21, JWKS uses Java 17, and the Maven source targets are Java 17.
 - [JWT integration history](JWT-AUTHENTICATION.md), [internal HTTP review](INTERNAL-HTTP-REVIEW.md), and [Hospital migration history](HOSPITAL-MIGRATION-REPORT.md) preserve earlier integration decisions. Use the service guides for current contracts.
