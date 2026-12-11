@@ -1,0 +1,24 @@
+networks:
+  default:
+    name: outpatient-gateway-acceptance-network
+
+services:
+  hospital-api:
+    image: hospital-management/hospital-api:gateway-acceptance-68142b7
+    env_file: !override [./data/gateway-acceptance/hospital.env]
+    environment:
+      MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED: "false"
+  hospital-user-api:
+    image: hospital-management/hospital-user-api:gateway-acceptance-abf8651
+    env_file: !override [./data/gateway-acceptance/user.env]
+    environment:
+      MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED: "false"
+  hospital-jwks-api:
+    image: hospital-management/hospital-jwks-api:gateway-acceptance-ce012c8
+    env_file: !override [./data/gateway-acceptance/jwks.env]
+    environment:
+      MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED: "false"
+  hospital-gateway-api:
+    image: hospital-management/hospital-gateway-api:acceptance
+    environment:
+      GATEWAY_RESPONSE_TIMEOUT: 5s
