@@ -41,10 +41,12 @@ The [route policy](src/main/resources/public-routes.txt) is the complete method 
 
 | Method and path | Web contract |
 | --- | --- |
-| `POST /auth/register` | JSON `username`, `email`, `password`. Registration follows User's activation rules. |
+| `POST /auth/register` | JSON `username`, `email`, `password` and optional `staffApplication`. User controls activation and the initial role. |
 | `POST /auth/login` | JSON `usernameOrEmail`, `password`. Read `data.accessToken`, `data.refreshToken`, `data.tokenType` and `data.expiresIn` in seconds. |
 | `POST /auth/refresh` | JSON `refreshToken`. Replace both tokens with the newly issued pair. Serialize refreshes for the same session because User revokes the previous refresh token. |
 | `POST /auth/logout` | Send `Authorization: Bearer <accessToken>` and JSON `refreshToken`. Success is HTTP 200 with a success envelope. User revokes the refresh token. Discard the local token pair. Issued access tokens expire on their existing schedule. |
+| `GET /admin/users`, `GET /admin/users/{id}`, `PATCH /admin/users/{id}/activation`, `PATCH /admin/users/{id}/role` | User enforces the active administrator account and owns account review, activation and role changes. |
+| `/api/v1/hospital/admin/…` | The explicitly listed Hospital assignment and doctor profile endpoints require an active administrator. |
 | `/api/v1/hospital/outpatient/…` | Managed outpatient reception, rooms, ancillary services, prescriptions, finalization, settlement, pharmacy and scheduling. |
 | `/patients…`, `/encounters…`, `/doctors`, `/diagnosis-codes`, `/conclusion-templates` under `/api/v1/hospital` | Patient identity and history, encounter charting, supporting catalogs and legacy one-room compatibility. |
 
@@ -65,7 +67,7 @@ For staff navigation, Gateway forwards `GET /api/v1/hospital/outpatient/workspac
 to Hospital with the caller's bearer. The response contains only the current
 user's room coordination, cashier and pharmacy eligibility flags.
 
-User's direct `/internal/users/{id}` and `/admin/users…`, the User and legacy `learning` JWKS sets, Hospital's `/technical/*` adapters, Actuator, Swagger and OpenAPI stay on the service networks or local diagnostic ports. Hospital and User continue to use JWKS directly. Hospital calls User directly with its existing internal JWT.
+User's direct `/internal/users/{id}`, the User and legacy `learning` JWKS sets, Hospital's `/technical/*` adapters, Actuator, Swagger and OpenAPI stay on the service networks or local diagnostic ports. Hospital and User continue to use JWKS directly. Hospital calls User directly with its existing internal JWT.
 
 ## Same-origin browser deployment
 

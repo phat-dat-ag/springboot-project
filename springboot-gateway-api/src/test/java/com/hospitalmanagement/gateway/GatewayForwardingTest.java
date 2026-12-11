@@ -130,9 +130,33 @@ class GatewayForwardingTest {
     }
 
     @Test
+    void forwardsOnlyListedAdministrationMethodsToTheirOwners() throws Exception {
+        int userCalls = USER_CALLS.get();
+        int hospitalCalls = HOSPITAL_CALLS.get();
+        String role = "/admin/users/account-1/role";
+        String assignment = "/api/v1/hospital/admin/accounts/account-1/assignments/grant-1";
+        String body = "{\"role\":3,\"expectedRole\":1}";
+
+        var user = send(request(role)
+                .header("Authorization", "Bearer synthetic")
+                .method("PATCH", HttpRequest.BodyPublishers.ofString(body))
+                .build());
+
+        assertThat(user.statusCode()).isEqualTo(503);
+        assertThat(CAPTURED.get().body()).isEqualTo(body);
+        assertThat(CAPTURED.get().target()).isEqualTo(role);
+        assertThat(CAPTURED.get().headers().getFirst("Authorization")).isEqualTo("Bearer synthetic");
+
+        assertThat(send(request(assignment).DELETE().build()).statusCode()).isEqualTo(503);
+        assertThat(send(request(assignment).GET().build()).statusCode()).isEqualTo(404);
+        assertThat(USER_CALLS.get() - userCalls).isEqualTo(1);
+        assertThat(HOSPITAL_CALLS.get() - hospitalCalls).isEqualTo(1);
+    }
+
+    @Test
     void rejectsPrivateUnlistedAndNonCanonicalRoutesBeforeForwarding() throws Exception {
         int calls = USER_CALLS.get() + HOSPITAL_CALLS.get();
-        for (String target : new String[] {"/internal/users", "/admin/users", "/actuator/health", "/v3/api-docs",
+        for (String target : new String[] {"/internal/users", "/admin/users/id/role", "/actuator/health", "/v3/api-docs",
                 "/api/v1/jwks/user", "/api/v1/hospital/technical/jwks", OUTPATIENT + "/future",
                 OUTPATIENT + "/rooms/../rooms", OUTPATIENT + "/%72ooms", OUTPATIENT + "/rooms/"}) {
             assertThat(send(request(target).GET().build()).statusCode()).isEqualTo(404);
