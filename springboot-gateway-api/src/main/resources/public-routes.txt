@@ -3,7 +3,16 @@ user POST /auth/login
 user POST /auth/logout
 user POST /auth/refresh
 user POST /auth/register
+user GET /admin/users
+user GET /admin/users/{id}
+user PATCH /admin/users/{id}/activation
+user PATCH /admin/users/{id}/role
 
+hospital GET /api/v1/hospital/admin/access-options
+hospital GET /api/v1/hospital/admin/accounts/{accountId}/access
+hospital POST /api/v1/hospital/admin/accounts/{accountId}/assignments
+hospital DELETE /api/v1/hospital/admin/accounts/{accountId}/assignments/{assignmentId}
+hospital PUT /api/v1/hospital/admin/accounts/{accountId}/doctor-profile
 hospital GET /api/v1/hospital/conclusion-templates
 hospital GET /api/v1/hospital/diagnosis-codes
 hospital GET /api/v1/hospital/doctors

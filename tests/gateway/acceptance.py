@@ -168,7 +168,7 @@ def bootstrap_accounts():
 
 
 def session_and_boundary(users, session):
-    for path in ("/internal/users/" + users["doctor_a"], "/admin/users",
+    for path in ("/internal/users/" + users["doctor_a"], "/admin/users/" + users["doctor_a"] + "/private",
                  "/api/v1/jwks/user", "/api/v1/jwks/learning", "/actuator/health",
                  "/actuator/health/readiness", "/actuator/prometheus", "/v3/api-docs",
                  "/swagger-ui/index.html", H + "/technical/jwks", H + "/technical/users/" + users["doctor_a"]):
