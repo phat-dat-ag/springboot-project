@@ -61,6 +61,10 @@ The current User service has no current-user or session-inspection endpoint. The
 
 Send each operator's own bearer. User and Hospital perform their existing JWT, role and resource authorization. For workflow order, request bodies and assignment rules, use the [Hospital outpatient screen handoff](../springboot-hospital-api/docs/API-INDEX.md#outpatient-screen-entry-points).
 
+For staff navigation, Gateway forwards `GET /api/v1/hospital/outpatient/workspace-grants`
+to Hospital with the caller's bearer. The response contains only the current
+user's room coordination, cashier and pharmacy eligibility flags.
+
 User's direct `/internal/users/{id}` and `/admin/users…`, the User and legacy `learning` JWKS sets, Hospital's `/technical/*` adapters, Actuator, Swagger and OpenAPI stay on the service networks or local diagnostic ports. Hospital and User continue to use JWKS directly. Hospital calls User directly with its existing internal JWT.
 
 ## Same-origin browser deployment

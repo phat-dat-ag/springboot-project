@@ -88,6 +88,7 @@ hospital GET /api/v1/hospital/outpatient/visits/{visitId}/progress
 hospital GET /api/v1/hospital/outpatient/visits/{visitId}/room-encounters/{encounterId}/ancillary-orders/{orderId}/results
 hospital POST /api/v1/hospital/outpatient/visits/{visitId}/settlement
 hospital GET /api/v1/hospital/outpatient/visits/{visitId}/settlement-review
+hospital GET /api/v1/hospital/outpatient/workspace-grants
 hospital GET,POST /api/v1/hospital/patients
 hospital GET /api/v1/hospital/patients/{id}
 hospital GET /api/v1/hospital/patients/{id}/encounters
