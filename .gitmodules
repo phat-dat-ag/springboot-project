@@ -8,3 +8,7 @@
 [submodule "springboot-jwks-api"]
 	path = springboot-jwks-api
 	url = https://github.com/phat-dat-ag/springboot-jwks-api.git
+[submodule "hospital-web"]
+	path = hospital-web
+	url = https://github.com/phat-dat-ag/hospital-web.git
+	branch = develop

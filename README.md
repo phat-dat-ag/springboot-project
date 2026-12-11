@@ -1,9 +1,10 @@
 # Hospital Management System
 
-This repository assembles the Spring Boot services, their databases, and the local observability stack. Hospital owns the outpatient workflow. Gateway is the HTTP entry point for the planned Next.js frontend. See the [Gateway handoff](springboot-gateway-api/README.md) and the [Hospital workflow guide](springboot-hospital-api/docs/OUTPATIENT-WORKFLOW.md#planned-nextjs-and-multi-clinic-workflow).
+This repository assembles the Spring Boot services, their databases, the Next.js frontend, and the local observability stack. Hospital owns the outpatient workflow. Hospital Web uses Gateway for browser-facing application flows. See the [Gateway handoff](springboot-gateway-api/README.md) and the [Hospital workflow guide](springboot-hospital-api/docs/OUTPATIENT-WORKFLOW.md#planned-nextjs-and-multi-clinic-workflow).
 
 | Compose service | Responsibility | Service guide |
 | --- | --- | --- |
+| `hospital-web` | Vietnamese authentication, shared Account, and workspace navigation | [Hospital Web](hospital-web/README.md) |
 | `hospital-gateway-api` | Public HTTP route policy and forwarding to User and Hospital | [Gateway API](springboot-gateway-api/README.md) |
 | `hospital-api` | Patient charts, doctor profiles, encounters, and clinical documentation in PostgreSQL | [Hospital API](springboot-hospital-api/README.md) |
 | `hospital-user-api` | Accounts, authentication, activation, refresh sessions, and internal account lookup in MySQL | [User API](springboot-user-api/README.md) |
@@ -24,6 +25,8 @@ User signs user access tokens. Hospital verifies them with JWKS and uses its own
    ```
 
    Gateway starts User, Hospital, JWKS and the database dependencies. It listens at `http://127.0.0.1:8088` by default. Use `docker compose up -d --build` to include observability. Compose checks Gateway readiness on its private management listener. The backend API host ports remain available for local diagnostics.
+
+4. Run `docker compose up -d --build --wait hospital-web` and open [http://127.0.0.1:3001](http://127.0.0.1:3001). The [Hospital Web guide](hospital-web/README.md) also covers host development and workspace access.
 
 ### Environment configuration
 

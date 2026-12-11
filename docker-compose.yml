@@ -529,6 +529,29 @@ services:
       retries: 12
       start_period: 20s
 
+  hospital-web:
+    image: hospital-management/hospital-web:dev
+    <<: *container-security
+    logging: *observability-logging
+    mem_limit: 512m
+    cpus: 2
+    pids_limit: 256
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=128m,mode=1777
+    build:
+      context: ./hospital-web
+    restart: unless-stopped
+    depends_on:
+      hospital-gateway-api:
+        condition: service_healthy
+    environment:
+      GATEWAY_BASE_URL: ${WEB_GATEWAY_BASE_URL:-http://hospital-gateway-api:8080}
+      USER_JWKS_URL: ${WEB_USER_JWKS_URL:-http://hospital-jwks-api:8080/api/v1/jwks/user}
+      USER_JWT_ISSUER: ${JWT_ISSUER:?Set JWT_ISSUER in .env}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://127.0.0.1:${WEB_HOST_PORT:-3001}}
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-3001}:3000"
+
   loki:
     <<: *container-security
     logging: *observability-logging
