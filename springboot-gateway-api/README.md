@@ -48,6 +48,7 @@ The [route policy](src/main/resources/public-routes.txt) is the complete method 
 | `GET /admin/users`, `GET /admin/users/{id}`, `PATCH /admin/users/{id}/activation`, `PATCH /admin/users/{id}/role` | User enforces the active administrator account and owns account review, activation and role changes. |
 | `/api/v1/hospital/admin/…` | The explicitly listed Hospital assignment and doctor profile endpoints require an active administrator. |
 | `/api/v1/hospital/outpatient/…` | Managed outpatient reception, rooms, ancillary services, prescriptions, finalization, settlement, pharmacy and scheduling. |
+| `GET /api/v1/hospital/patient-portal/profile`, `GET /api/v1/hospital/patient-portal/visits`, `GET /api/v1/hospital/patient-portal/visits/{visitId}` | Hospital checks the current PATIENT account and scopes all reads to its linked chart. See the [Patient Portal API](../springboot-hospital-api/docs/API18-PATIENT-PORTAL.md). |
 | `/patients…`, `/encounters…`, `/doctors`, `/diagnosis-codes`, `/conclusion-templates` under `/api/v1/hospital` | Patient identity and history, encounter charting, supporting catalogs and legacy one-room compatibility. |
 
 The current User service has no current-user or session-inspection endpoint. The API session uses JSON tokens and an explicit bearer header. Next.js owns its frontend session and may keep the token pair server-side behind an HttpOnly session cookie. Gateway does not forward cookies in either direction.

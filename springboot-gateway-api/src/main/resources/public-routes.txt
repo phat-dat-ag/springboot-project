@@ -98,6 +98,9 @@ hospital GET /api/v1/hospital/outpatient/visits/{visitId}/room-encounters/{encou
 hospital POST /api/v1/hospital/outpatient/visits/{visitId}/settlement
 hospital GET /api/v1/hospital/outpatient/visits/{visitId}/settlement-review
 hospital GET /api/v1/hospital/outpatient/workspace-grants
+hospital GET /api/v1/hospital/patient-portal/profile
+hospital GET /api/v1/hospital/patient-portal/visits
+hospital GET /api/v1/hospital/patient-portal/visits/{visitId}
 hospital GET,POST /api/v1/hospital/patients
 hospital GET /api/v1/hospital/patients/{id}
 hospital GET /api/v1/hospital/patients/{id}/encounters
