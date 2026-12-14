@@ -31,6 +31,7 @@ import org.springframework.test.context.DynamicPropertySource;
 class GatewayForwardingTest {
 
     private static final String OUTPATIENT = "/api/v1/hospital/outpatient";
+    private static final String PATIENT_PORTAL = "/api/v1/hospital/patient-portal";
     private static final String CORRELATION = "X-Correlation-ID";
     private static final AtomicInteger USER_CALLS = new AtomicInteger();
     private static final AtomicInteger HOSPITAL_CALLS = new AtomicInteger();
@@ -115,6 +116,34 @@ class GatewayForwardingTest {
         assertThat(send(request(target).POST(HttpRequest.BodyPublishers.noBody()).build())
                 .statusCode()).isEqualTo(404);
         assertThat(HOSPITAL_CALLS.get() - calls).isEqualTo(1);
+    }
+
+    @Test
+    void forwardsOnlyTheListedPatientPortalReads() throws Exception {
+        int hospitalCalls = HOSPITAL_CALLS.get();
+        int userCalls = USER_CALLS.get();
+        String visits = PATIENT_PORTAL + "/visits";
+        String detail = visits + "/11111111-1111-4111-8111-111111111111";
+
+        for (String target : new String[]{
+                PATIENT_PORTAL + "/profile", visits + "?page=1&size=2", detail
+        }) {
+            var response = send(request(target)
+                    .header("Authorization", "Bearer synthetic")
+                    .GET()
+                    .build());
+
+            assertThat(response.statusCode()).isEqualTo(503);
+            assertThat(CAPTURED.get().target()).isEqualTo(target);
+            assertThat(CAPTURED.get().headers().getFirst("Authorization"))
+                    .isEqualTo("Bearer synthetic");
+        }
+
+        assertThat(send(request(visits).POST(HttpRequest.BodyPublishers.noBody()).build())
+                .statusCode()).isEqualTo(404);
+        assertThat(send(request(detail + "/notes").GET().build()).statusCode()).isEqualTo(404);
+        assertThat(HOSPITAL_CALLS.get() - hospitalCalls).isEqualTo(3);
+        assertThat(USER_CALLS.get()).isEqualTo(userCalls);
     }
 
     @Test
