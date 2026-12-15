@@ -44,3 +44,7 @@ The root [database guide](db/README.md) owns Flyway setup and migration paths. U
 - [Hospital outpatient walkthrough](springboot-hospital-api/docs/OUTPATIENT-WORKFLOW.md), [database reference](springboot-hospital-api/docs/DATABASE.md), and [development and tests](springboot-hospital-api/docs/DEVELOPMENT.md).
 - The root Maven reactor covers User, Hospital and Gateway. From the root, `mvn validate` and `mvn test` use that reactor. The service guides document separate wrapper commands and database test gates. JWKS builds and tests separately. User, Hospital and Gateway containers use Java 21, JWKS uses Java 17, and the Maven source targets are Java 17.
 - [JWT integration history](JWT-AUTHENTICATION.md), [internal HTTP review](INTERNAL-HTTP-REVIEW.md), and [Hospital migration history](HOSPITAL-MIGRATION-REPORT.md) preserve earlier integration decisions. Use the service guides for current contracts.
+
+## CI v? ph?t h?nh
+
+Xem [runbook CI/CD, staging v? production](deploy/README.md).

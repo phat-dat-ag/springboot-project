@@ -1,0 +1,4 @@
+# Install on the host after replacing the example DNS name.
+hospital.example.invalid {
+	reverse_proxy 127.0.0.1:13001
+}

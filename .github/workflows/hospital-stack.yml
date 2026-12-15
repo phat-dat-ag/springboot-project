@@ -1,0 +1,46 @@
+name: Hospital full stack
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          token: ${{ secrets.HOSPITAL_SUBMODULES_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.24.0'
+      - name: Record source and build deployable images
+        run: |
+          python3 deploy/release.py "$GITHUB_SHA" --verify-checkout | tee revisions.json
+          python3 -u deploy/release.py "$GITHUB_SHA" --destination data/ci-release
+      - name: Install pinned browser tooling
+        working-directory: tests/stack
+        run: |
+          npm ci
+          npx --no-install playwright-core install --with-deps chromium
+      - name: Validate effective configuration and exercise real stack
+        run: |
+          python3 deploy/stack.py validate data/ci-release/release.json
+          python3 -u deploy/stack.py stage data/ci-release/release.json
+          python3 -u deploy/stack.py restore-rehearsal data/ci-release/release.json --backup data/ci-restore
+      - name: Stop isolated services
+        if: always() && hashFiles('data/ci-release/staging-images.json') != ''
+        run: python3 deploy/stack.py stop data/ci-release/release.json
+      - name: Publish sanitized evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: hospital-stack-evidence
+          path: |
+            revisions.json
+            data/ci-release/release.json
+            data/ci-release/staging.json
+            data/ci-release/restore.json
+            data/ci-restore/restore-result.json

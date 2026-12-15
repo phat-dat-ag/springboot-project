@@ -5,6 +5,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import UUID, uuid4
 import json
+import os
 import re
 import secrets
 import subprocess
@@ -13,13 +14,16 @@ import traceback
 
 ROOT = Path(__file__).resolve().parents[2]
 ARTIFACTS = ROOT / "data" / "gateway-acceptance"
-COMPOSE = [
+COMPOSE = json.loads(os.environ["STAGING_COMPOSE"]) if "STAGING_COMPOSE" in os.environ else [
     "docker", "compose", "-p", "outpatient-gateway-acceptance",
     "--env-file", "data/gateway-acceptance/stack.env",
     "-f", "docker-compose.yml", "-f", "tests/gateway/compose.yml",
 ]
 HOST = {"hospital": "http://127.0.0.1:19882", "user": "http://127.0.0.1:19881",
         "jwks": "http://127.0.0.1:19883", "gateway": "http://127.0.0.1:19880"}
+if "STAGING_COMPOSE" in os.environ:
+    HOST = {"gateway": "http://127.0.0.1:19680", "user": "http://127.0.0.1:19681",
+            "hospital": "http://127.0.0.1:19682", "jwks": "http://127.0.0.1:19683"}
 H = "/api/v1/hospital"
 O = H + "/outpatient"
 P = O + "/pharmacy"
@@ -109,7 +113,7 @@ def config():
         REPORT["evidence"][owner + "KeyIds"] = ids
     report_contract = call("GET", "/v3/api-docs", service="hospital")
     paths = report_contract["paths"]
-    route_policy = ROOT / "springboot-gateway-api/src/main/resources/public-routes.txt"
+    route_policy = Path(os.environ.get("STAGING_ROUTE_POLICY", ROOT / "springboot-gateway-api/src/main/resources/public-routes.txt"))
     hospital_policy = set()
     for line in route_policy.read_text(encoding="utf-8").splitlines():
         if line.startswith("hospital "):
@@ -123,7 +127,9 @@ def config():
         "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1;")
     REPORT["evidence"]["userMigration"] = mysql(
         "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1;")
-    check(REPORT["evidence"]["hospitalMigration"] == "29", "Hospital is at the requested V29 baseline")
+    expected = json.loads(os.environ.get("STAGING_MIGRATIONS", '{"postgres":{"latest":"29"},"mysql":{"latest":"2"}}'))
+    check(REPORT["evidence"]["hospitalMigration"] == expected["postgres"]["latest"], "Hospital Flyway version")
+    check(REPORT["evidence"]["userMigration"] == expected["mysql"]["latest"], "User Flyway version")
     return paths
 
 def bootstrap_accounts():
@@ -792,7 +798,8 @@ class Workflow:
         return P + "/visits/" + visit_id + "/prescriptions"
 
 def save():
-    (ARTIFACTS / ("results-" + RUN + ".json")).write_text(json.dumps(REPORT, indent=2), encoding="utf-8")
+    report_path = Path(os.environ.get("STAGING_GATEWAY_REPORT", ARTIFACTS / ("results-" + RUN + ".json")))
+    report_path.write_text(json.dumps(REPORT, indent=2), encoding="utf-8")
 
 def scenario(name, action):
     try:
@@ -801,9 +808,10 @@ def scenario(name, action):
         print("PASS " + name, flush=True)
         return result
     except Exception as error:
-        REPORT["checks"][name] = {"status": "FAIL", "error": str(error)}
-        print("FAIL " + name + " " + str(error), flush=True)
-        traceback.print_exc()
+        REPORT["checks"][name] = {"status": "FAIL", "errorType": type(error).__name__}
+        print("FAIL " + name, flush=True)
+        if "STAGING_COMPOSE" not in os.environ or os.environ.get("STAGING_DEBUG") == "1":
+            traceback.print_exc()
         return None
     finally:
         save()
