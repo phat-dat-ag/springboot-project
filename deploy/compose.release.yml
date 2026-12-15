@@ -1,0 +1,118 @@
+# Use with docker-compose.yml and the release-specific image file.
+x-runtime: &runtime
+  build: !reset null
+  pull_policy: never
+
+x-api-environment: &api-environment
+  LOGGING_CONFIG: classpath:logback-spring.xml
+  MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED: "false"
+  DEPLOYMENT_ENVIRONMENT: ${DEPLOYMENT_ENVIRONMENT:-production}
+
+services:
+  mysql:
+    ports: !reset []
+  postgres:
+    image: postgres:17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929
+    ports: !reset []
+  clinical-database-init:
+    image: postgres:17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929
+  flyway-mysql:
+    environment:
+      FLYWAY_CLEAN_DISABLED: "true"
+      FLYWAY_VALIDATE_ON_MIGRATE: "true"
+      FLYWAY_BASELINE_ON_MIGRATE: "false"
+  hospital-user-api:
+    <<: *runtime
+    ports: !reset []
+    volumes: !override
+      - type: bind
+        source: ${USER_SIGNING_KEYS_DIR:?Set USER_SIGNING_KEYS_DIR}/userservice-private-v1.pem
+        target: /run/keys/jwt/userservice-private-v1.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${USER_SIGNING_KEYS_DIR:?Set USER_SIGNING_KEYS_DIR}/userservice-private-v2.pem
+        target: /run/keys/jwt/userservice-private-v2.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - user_api_logs:/app/data/logs
+    environment: *api-environment
+  hospital-api:
+    <<: *runtime
+    ports: !reset []
+    volumes: !override
+      - hospital_api_logs:/app/data/logs
+      - type: bind
+        source: ${HOSPITAL_SIGNING_KEYS_DIR:?Set HOSPITAL_SIGNING_KEYS_DIR}/learningservice-private-v1.pem
+        target: /run/keys/learning/learningservice-private-v1.pem
+        read_only: true
+        bind:
+          create_host_path: false
+    environment: *api-environment
+  hospital-jwks-api:
+    <<: *runtime
+    ports: !reset []
+    volumes: !override
+      - jwks_api_logs:/app/data/logs
+      - type: bind
+        source: ${JWKS_KEYS_DIR:?Set JWKS_KEYS_DIR}/userservice-public-v1.pem
+        target: /run/keys/jwt/userservice-public-v1.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${JWKS_KEYS_DIR:?Set JWKS_KEYS_DIR}/userservice-public-v2.pem
+        target: /run/keys/jwt/userservice-public-v2.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HOSPITAL_SIGNING_KEYS_DIR:?Set HOSPITAL_SIGNING_KEYS_DIR}/learningservice-public-v1.pem
+        target: /run/keys/learning/learningservice-public-v1.pem
+        read_only: true
+        bind:
+          create_host_path: false
+    environment: *api-environment
+  hospital-gateway-api:
+    <<: *runtime
+    ports: !reset []
+  hospital-web:
+    <<: *runtime
+    ports: !override ["127.0.0.1:${RELEASE_WEB_PORT:-13001}:3000"]
+    environment:
+      WEB_ORIGIN: ${WEB_ORIGIN:?Set the public origin}
+  loki:
+    profiles: [development-observability]
+    ports: !reset []
+  fluent-bit-state-init:
+    profiles: [development-observability]
+  fluent-bit:
+    profiles: [development-observability]
+  grafana:
+    profiles: [development-observability]
+    ports: !reset []
+  otel-collector:
+    profiles: [development-observability]
+    ports: !reset []
+  otel-queue-init:
+    profiles: [development-observability]
+  tempo-storage-init:
+    profiles: [development-observability]
+  tempo:
+    profiles: [development-observability]
+    ports: !reset []
+  prometheus:
+    profiles: [development-observability]
+    ports: !reset []
+  opensearch:
+    profiles: [development-observability]
+    ports: !reset []
+  opensearch-dashboards:
+    profiles: [development-observability]
+    ports: !reset []
+
+networks:
+  default:
+    name: ${COMPOSE_PROJECT_NAME}_private

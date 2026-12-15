@@ -1,0 +1,65 @@
+name: Hospital root PR
+on:
+  pull_request:
+    branches: [develop]
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          token: ${{ secrets.HOSPITAL_SUBMODULES_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: |
+            springboot-gateway-api/pom.xml
+            springboot-hospital-api/pom.xml
+      - name: Record exact source revisions
+        run: python3 deploy/release.py "$GITHUB_SHA" --verify-checkout | tee revisions.json
+      - name: Validate Compose
+        run: |
+          python3 -c 'import sys; from pathlib import Path; sys.path.insert(0,"deploy"); from stack import staging_env; staging_env(Path("data/pr-config").resolve())'
+          docker compose -p hospital-pr --env-file data/pr-config/stack.env -f docker-compose.yml config -q
+      - name: Build Gateway and check routing contracts
+        run: |
+          java -version
+          mvn -version
+          mvn -B -ntp -f springboot-gateway-api/pom.xml clean verify
+          cd springboot-hospital-api
+          bash ./mvnw -version
+          bash ./mvnw -B -ntp -Dtest=OpenApiDocumentationTest test
+      - name: Record contract test outcomes
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          report = {}
+          for service in ("springboot-gateway-api", "springboot-hospital-api"):
+              paths = list(Path(service, "target/surefire-reports").glob("TEST-*.xml"))
+              totals = dict.fromkeys(("tests", "errors", "failures", "skipped"), 0)
+              for path in paths:
+                  suite = ET.parse(path).getroot()
+                  for name in totals:
+                      totals[name] += int(suite.get(name, "0"))
+              report[service] = totals if paths else {"status": "no report"}
+          Path("contract-results.json").write_text(json.dumps(report, indent=2) + "\n")
+          PY
+      - name: Save revisions and outcomes
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: root-pr-revisions
+          path: |
+            revisions.json
+            contract-results.json

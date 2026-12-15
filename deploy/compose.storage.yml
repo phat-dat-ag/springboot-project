@@ -1,0 +1,7 @@
+volumes:
+  mysql_data:
+    external: true
+    name: ${PROD_MYSQL_VOLUME:?Set the provisioned MySQL volume name}
+  postgres_data:
+    external: true
+    name: ${PROD_POSTGRES_VOLUME:?Set the provisioned PostgreSQL volume name}

@@ -1,0 +1,35 @@
+services:
+  hospital-user-api:
+    ports: ["127.0.0.1:19681:8080"]
+  hospital-api:
+    ports: ["127.0.0.1:19682:8080"]
+  hospital-jwks-api:
+    ports: ["127.0.0.1:19683:8080"]
+  hospital-gateway-api:
+    ports: ["127.0.0.1:19680:8080"]
+  hospital-web:
+    environment:
+      GATEWAY_BASE_URL: http://fe7-fault-proxy:3000
+    depends_on:
+      fe7-fault-proxy:
+        condition: service_healthy
+  fe7-fault-proxy:
+    image: ${STAGING_WEB_IMAGE:?Set by the staging command}
+    read_only: true
+    restart: "no"
+    init: true
+    cap_drop: [ALL]
+    depends_on:
+      hospital-gateway-api:
+        condition: service_healthy
+    entrypoint: ["node", "/test/proxy.mjs"]
+    command: []
+    volumes:
+      - ./tests/stack/proxy.mjs:/test/proxy.mjs:ro
+    ports:
+      - "127.0.0.1:13738:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/__ready').then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
