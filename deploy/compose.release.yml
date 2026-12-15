@@ -1,6 +1,6 @@
 # Use with docker-compose.yml and the release-specific image file.
+# Compose 5.1.3 requires !reset at the service key, outside the YAML merge.
 x-runtime: &runtime
-  build: !reset null
   pull_policy: never
 
 x-api-environment: &api-environment
@@ -23,6 +23,7 @@ services:
       FLYWAY_BASELINE_ON_MIGRATE: "false"
   hospital-user-api:
     <<: *runtime
+    build: !reset null
     ports: !reset []
     volumes: !override
       - type: bind
@@ -41,6 +42,7 @@ services:
     environment: *api-environment
   hospital-api:
     <<: *runtime
+    build: !reset null
     ports: !reset []
     volumes: !override
       - hospital_api_logs:/app/data/logs
@@ -53,6 +55,7 @@ services:
     environment: *api-environment
   hospital-jwks-api:
     <<: *runtime
+    build: !reset null
     ports: !reset []
     volumes: !override
       - jwks_api_logs:/app/data/logs
@@ -77,9 +80,11 @@ services:
     environment: *api-environment
   hospital-gateway-api:
     <<: *runtime
+    build: !reset null
     ports: !reset []
   hospital-web:
     <<: *runtime
+    build: !reset null
     ports: !override ["127.0.0.1:${RELEASE_WEB_PORT:-13001}:3000"]
     environment:
       WEB_ORIGIN: ${WEB_ORIGIN:?Set the public origin}

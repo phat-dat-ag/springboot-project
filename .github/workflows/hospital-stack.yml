@@ -25,13 +25,15 @@ jobs:
         run: |
           npm ci
           npx --no-install playwright-core install --with-deps chromium
-      - name: Validate effective configuration and exercise real stack
+      - name: Validate effective configuration
+        id: validate
+        run: python3 deploy/stack.py validate data/ci-release/release.json
+      - name: Exercise real stack
         run: |
-          python3 deploy/stack.py validate data/ci-release/release.json
           python3 -u deploy/stack.py stage data/ci-release/release.json
           python3 -u deploy/stack.py restore-rehearsal data/ci-release/release.json --backup data/ci-restore
       - name: Stop isolated services
-        if: always() && hashFiles('data/ci-release/staging-images.json') != ''
+        if: always() && steps.validate.outcome == 'success'
         run: python3 deploy/stack.py stop data/ci-release/release.json
       - name: Publish sanitized evidence
         if: always()
